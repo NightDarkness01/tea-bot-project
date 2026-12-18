@@ -1,0 +1,6 @@
+.env
+tea_bot.db
+__pycache__/
+venv/
+.venv/
+*.pyc
