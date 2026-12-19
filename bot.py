@@ -77,13 +77,11 @@ dp = Dispatcher()
 
 
 class Base(DeclarativeBase):
-    """Общая основа для таблиц базы данных."""
 
     pass
 
 
 class Tea(Base):
-    """Таблица чаёв, загружаемых из CSV-файла."""
 
     __tablename__ = "teas"
 
@@ -101,7 +99,6 @@ class Tea(Base):
 
 
 class User(Base):
-    """Таблица пользователей и их настроек."""
 
     __tablename__ = "users"
 
@@ -112,7 +109,6 @@ class User(Base):
 
 
 class Favorite(Base):
-    """Связь между пользователем и чаем, добавленным в избранное."""
 
     __tablename__ = "favorites"
     __table_args__ = (UniqueConstraint("telegram_id", "tea_id"),)
@@ -127,7 +123,6 @@ class Favorite(Base):
 
 
 class BrewHistory(Base):
-    """История расчётов порции и планов заваривания."""
 
     __tablename__ = "brew_history"
 
@@ -145,13 +140,11 @@ class BrewHistory(Base):
 
 
 class SearchState(StatesGroup):
-    """Состояния диалога при поиске чая."""
 
     waiting_for_name = State()
 
 
 class VolumeState(StatesGroup):
-    """Состояния диалога при вводе объёма посуды."""
 
     waiting_for_volume = State()
 
@@ -202,7 +195,6 @@ async def prepare_database():
 
 
 async def update_old_database(connection):
-    """Добавляет новые поля в SQLite-базы предыдущих версий бота."""
 
     result = await connection.exec_driver_sql("PRAGMA table_info(users)")
     user_columns = [row[1] for row in result.fetchall()]
@@ -231,7 +223,6 @@ async def update_old_database(connection):
 
 
 async def get_or_create_user(telegram_user):
-    """Находит пользователя в базе или создаёт новую запись."""
 
     async with Session() as session:
         user = await session.get(User, telegram_user.id)
@@ -250,7 +241,6 @@ async def get_or_create_user(telegram_user):
 
 
 async def save_user(message):
-    """Добавляет пользователя в базу, не меняя число его поисков."""
 
     if message.from_user is None:
         return
@@ -281,7 +271,6 @@ async def save_strength(user_id, strength):
 
 
 async def increase_search_count(user_id):
-    """Увеличивает число поисков после отправки запроса о чае."""
 
     async with Session() as session:
         user = await session.get(User, user_id)
@@ -302,7 +291,6 @@ async def get_tea_count():
 
 
 def make_main_keyboard():
-    """Создаёт главное меню из шести кнопок."""
 
     keyboard = ReplyKeyboardBuilder()
     keyboard.button(text="🍵 Найти чай")
@@ -345,7 +333,6 @@ def make_tea_keyboard(teas):
 
 
 def make_card_keyboard(tea_id, is_favorite=False):
-    """Создаёт кнопки действий в карточке чая."""
 
     keyboard = InlineKeyboardBuilder()
     keyboard.button(text="🫖 Как заваривать", callback_data="plan:" + tea_id)
@@ -359,7 +346,6 @@ def make_card_keyboard(tea_id, is_favorite=False):
 
 
 def make_strength_keyboard():
-    """Создаёт кнопки выбора крепости заваривания."""
 
     keyboard = InlineKeyboardBuilder()
     keyboard.button(text="Мягкий", callback_data="strength:мягкий")
@@ -466,7 +452,6 @@ async def get_favorite_teas(user_id):
 
 
 def escape_text(text):
-    """Заменяет символы, которые Telegram воспринимает как HTML-разметку."""
 
     text = str(text)
     text = text.replace("&", "&amp;")
@@ -476,7 +461,6 @@ def escape_text(text):
 
 
 def make_tea_card(tea):
-    """Собирает текст карточки выбранного чая."""
 
     flavors = tea.flavors if tea.flavors else "не указаны"
     caffeine = tea.caffeine if tea.caffeine else "нет данных"
@@ -494,7 +478,6 @@ def make_tea_card(tea):
     text += f"Температура: около {tea.temperature} °C\n"
     text += f"Первое настаивание: около {tea.steep_time} секунд\n"
     text += f"Количество проливов: примерно {tea.infusions}\n\n"
-    text += f"<i>{DISCLAIMER}</i>"
     return text
 
 
@@ -509,7 +492,6 @@ def get_strength_factor(strength):
 
 
 def calculate_grams(volume, strength="обычный"):
-    """Считает примерную массу сухого чая по объёму и крепости."""
 
     grams = volume * GRAMS_FOR_100_ML / 100
     grams = grams * get_strength_factor(strength)
@@ -517,7 +499,6 @@ def calculate_grams(volume, strength="обычный"):
 
 
 def read_volume(text):
-    """Проверяет ввод объёма и возвращает число или None."""
 
     match = re.fullmatch(r"\s*(\d{1,4})\s*(?:мл|ml)?\s*", text.lower())
     if match is None:
@@ -564,14 +545,12 @@ def make_infusion_times(first_time, infusion_count):
 
 
 def should_rinse(tea):
-    """Проверяет, нужна ли промывка для выбранной категории чая."""
 
     rinse_categories = {"Пуэр", "Тёмный чай", "Улун"}
     return tea.category in rinse_categories
 
 
 def make_infusion_schedule(times):
-    """Формирует строки расписания для каждого пролива."""
 
     schedule = []
     for number, seconds in enumerate(times, start=1):
@@ -580,7 +559,6 @@ def make_infusion_schedule(times):
 
 
 def estimate_session_time(times, rinse):
-    """Оценивает суммарное время проливов и промывки в секундах."""
 
     total = sum(times)
     if rinse:
@@ -589,7 +567,6 @@ def estimate_session_time(times, rinse):
 
 
 def format_session_time(seconds):
-    """Переводит секунды в понятную запись минут и секунд."""
 
     minutes = seconds // 60
     remaining = seconds % 60
@@ -622,12 +599,10 @@ def build_brew_plan(tea, volume, strength):
     for item in schedule:
         text += item + "\n"
     text += f"\nВся сессия проливов займёт {format_session_time(total_time)}.\n\n"
-    text += f"<i>{DISCLAIMER}</i>"
     return text, grams
 
 
 def make_history_date():
-    """Возвращает текущие дату и время для записи в историю."""
 
     return datetime.now().strftime("%d.%m.%Y %H:%M")
 
@@ -651,7 +626,7 @@ def get_wikipedia_summary(title):
 
 
 def is_relevant_wikipedia_title(query, result_title):
-    """Проверяет, похоже ли найденное название статьи на название чая."""
+    """Проверяется, похоже ли найденное название статьи на название чая."""
 
     query = " ".join(re.findall(r"[a-zа-яё0-9]+", query.casefold()))
     result_title = " ".join(
@@ -697,7 +672,7 @@ def make_search_queries(title):
 
 
 def is_tea_text(text):
-    """Отсекает статьи не про чай, например о взрывчатом порохе."""
+    """Отсекает статьи не про чай, например о взрывчатом порохе, а не зелёном чае."""
 
     text = text.casefold()
     tea_words = r"\bчай\b|\bчая\b|\bчаю\b|\bчаем\b|\bчае\b|\bчаи\b|"
@@ -785,7 +760,6 @@ def get_wikipedia_text(title, category):
 
 
 async def save_brew_history(user_id, tea_id, volume, grams, kind):
-    """Сохраняет расчёт или план в базе вместе с датой."""
 
     async with Session() as session:
         record = BrewHistory(
@@ -801,7 +775,6 @@ async def save_brew_history(user_id, tea_id, volume, grams, kind):
 
 
 async def show_tea_card(message, tea, user_id):
-    """Отправляет карточку чая с кнопками действий."""
 
     favorite = await is_favorite(user_id, tea.id)
     await message.answer(
@@ -812,7 +785,6 @@ async def show_tea_card(message, tea, user_id):
 
 
 async def ask_for_volume(message, state, tea):
-    """Запоминает выбранный чай и спрашивает объём посуды."""
 
     await state.update_data(
         tea_id=tea.id,
@@ -825,7 +797,6 @@ async def ask_for_volume(message, state, tea):
 
 
 async def save_search(message):
-    """Записывает пользователя и увеличивает счётчик реального поиска."""
 
     if message.from_user is None:
         return
@@ -835,7 +806,6 @@ async def save_search(message):
 
 @dp.message(CommandStart())
 async def start(message: Message):
-    """Приветствует пользователя и показывает главное меню."""
 
     if message.from_user:
         await save_user(message)
@@ -847,7 +817,7 @@ async def start(message: Message):
 
 @dp.message(Command("help"))
 async def help_command(message: Message):
-    """Объясняет основные возможности бота."""
+    """основные возможности бота."""
 
     text = "Как пользоваться ботом:\n"
     text += "• Найдите чай по названию или вкусу либо откройте категорию.\n"
@@ -979,14 +949,12 @@ async def find_tea(message: Message, state: FSMContext):
 
 @dp.message(SearchState.waiting_for_name)
 async def search_non_text(message: Message):
-    """Подсказывает прислать текст во время поиска."""
 
     await message.answer("Пришлите текстовое сообщение или /cancel для отмены.")
 
 
 @dp.callback_query(F.data.startswith("tea:"))
 async def show_tea(callback: CallbackQuery):
-    """Показывает карточку выбранного чая."""
 
     tea_id = callback.data.split(":", 1)[1]
     tea = await get_tea(tea_id)
@@ -1062,7 +1030,6 @@ async def show_favorites(message: Message):
 
 @dp.callback_query(F.data.startswith("plan:"))
 async def ask_plan_volume(callback: CallbackQuery, state: FSMContext):
-    """Начинает составление плана для выбранного чая."""
 
     tea_id = callback.data.split(":", 1)[1]
     tea = await get_tea(tea_id)
@@ -1075,7 +1042,6 @@ async def ask_plan_volume(callback: CallbackQuery, state: FSMContext):
 
 @dp.message(VolumeState.waiting_for_volume, F.text)
 async def calculate_portion(message: Message, state: FSMContext):
-    """Проверяет объём и отправляет план заваривания."""
 
     text = message.text.strip()
     if text in MENU_BUTTONS:
@@ -1167,7 +1133,6 @@ async def show_random_tea(message: Message):
 
 @dp.message(Command("history"))
 async def show_history(message: Message):
-    """Показывает последние записи с русскими названиями и датами."""
 
     if message.from_user is None:
         await message.answer("Не удалось определить пользователя.")
@@ -1208,7 +1173,6 @@ async def unknown_text(message: Message):
 
 @dp.message()
 async def unknown_update(message: Message):
-    """Подсказывает прислать текст или выбрать действие в меню."""
 
     await message.answer(
         "Пришлите текстовое сообщение или выберите действие в меню."
@@ -1216,7 +1180,6 @@ async def unknown_update(message: Message):
 
 
 async def main():
-    """Подготавливает базу и запускает бота через long polling."""
 
     if not TOKEN:
         raise ValueError("Добавьте токен бота в файл .env")
